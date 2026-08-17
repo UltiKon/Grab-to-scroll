@@ -10,11 +10,15 @@
   const MOMENTUM_MIN_SPEED = 0.06; // Pixels per millisecond.
   const MOMENTUM_MIN_DURATION = 180;
   const MOMENTUM_MAX_DURATION = 1000;
-  const MOMENTUM_DURATION_PER_SPEED = 500;
-  const EDGE_ZONE = 56;
-  const EDGE_MAX_SPEED = 1.4; // Pixels per millisecond at the viewport edge.
   const MIN_MULTIPLIER = 0.25;
   const MAX_MULTIPLIER = 10;
+  const DEFAULT_SETTINGS = {
+    scrollMultiplier: 1,
+    edgeZoneSize: 56,
+    edgeMinSpeed: 0,
+    edgeMaxSpeed: 1400,
+    momentumDeceleration: 2000
+  };
   // These elements are interactive by definition. Their descendants are also
   // protected, regardless of how deeply they are nested.
   const INTERACTIVE_SELECTOR = [
@@ -71,22 +75,73 @@
   let inertiaScrollers = [];
   let suppressClickUntil = 0;
   let scrollMultiplier = 1;
+  let edgeZoneSize = 56;
+  let edgeMinSpeed = 0; // Pixels per millisecond.
+  let edgeMaxSpeed = 1.4; // Pixels per millisecond.
+  let momentumDeceleration = 0.002; // Pixels per millisecond squared.
+  let storedSettings = { ...DEFAULT_SETTINGS };
 
-  function normalizeMultiplier(value) {
+  function normalizeSetting(value, minimum, maximum, fallback) {
     const number = Number(value);
     return Number.isFinite(number)
-      ? Math.min(MAX_MULTIPLIER, Math.max(MIN_MULTIPLIER, number))
-      : 1;
+      ? Math.min(maximum, Math.max(minimum, number))
+      : fallback;
   }
 
-  chrome.storage.sync.get({ scrollMultiplier: 1 }, (settings) => {
-    scrollMultiplier = normalizeMultiplier(settings.scrollMultiplier);
+  function applySettings(settings) {
+    scrollMultiplier = normalizeSetting(
+      settings.scrollMultiplier,
+      MIN_MULTIPLIER,
+      MAX_MULTIPLIER,
+      DEFAULT_SETTINGS.scrollMultiplier
+    );
+    edgeZoneSize = normalizeSetting(
+      settings.edgeZoneSize,
+      0,
+      300,
+      DEFAULT_SETTINGS.edgeZoneSize
+    );
+    const minimumSpeed = normalizeSetting(
+      settings.edgeMinSpeed,
+      0,
+      5000,
+      DEFAULT_SETTINGS.edgeMinSpeed
+    );
+    const maximumSpeed = Math.max(
+      minimumSpeed,
+      normalizeSetting(
+        settings.edgeMaxSpeed,
+        0,
+        5000,
+        DEFAULT_SETTINGS.edgeMaxSpeed
+      )
+    );
+    edgeMinSpeed = minimumSpeed / 1000;
+    edgeMaxSpeed = maximumSpeed / 1000;
+    momentumDeceleration =
+      normalizeSetting(
+        settings.momentumDeceleration,
+        250,
+        10000,
+        DEFAULT_SETTINGS.momentumDeceleration
+      ) / 1_000_000;
+  }
+
+  chrome.storage.sync.get(DEFAULT_SETTINGS, (settings) => {
+    storedSettings = settings;
+    applySettings(storedSettings);
   });
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName === "sync" && changes.scrollMultiplier) {
-      scrollMultiplier = normalizeMultiplier(changes.scrollMultiplier.newValue);
+    if (areaName !== "sync") return;
+
+    let settingsChanged = false;
+    for (const key of Object.keys(DEFAULT_SETTINGS)) {
+      if (!changes[key]) continue;
+      storedSettings[key] = changes[key].newValue ?? DEFAULT_SETTINGS[key];
+      settingsChanged = true;
     }
+    if (settingsChanged) applySettings(storedSettings);
   });
 
   function elementPathFromEvent(event) {
@@ -334,7 +389,7 @@
     const startTime = performance.now();
     const duration = Math.min(
       MOMENTUM_MAX_DURATION,
-      Math.max(MOMENTUM_MIN_DURATION, initialSpeed * MOMENTUM_DURATION_PER_SPEED)
+      Math.max(MOMENTUM_MIN_DURATION, initialSpeed / momentumDeceleration)
     );
     let previousX = 0;
     let previousY = 0;
@@ -381,25 +436,31 @@
   }
 
   function edgeVelocity(position, size, wantedDirection) {
+    if (size <= 0 || edgeZoneSize <= 0 || edgeMaxSpeed <= 0) return 0;
+
+    const activeZoneSize = Math.min(edgeZoneSize, size / 2);
     let velocity = 0;
 
-    if (position <= EDGE_ZONE) {
+    if (position <= activeZoneSize) {
       const strength = Math.min(
         1,
-        Math.max(0, (EDGE_ZONE - position) / EDGE_ZONE)
+        Math.max(0, (activeZoneSize - position) / activeZoneSize)
       );
-      velocity = EDGE_MAX_SPEED * strength * strength;
-    } else if (position >= size - EDGE_ZONE) {
+      velocity =
+        edgeMinSpeed + (edgeMaxSpeed - edgeMinSpeed) * strength * strength;
+    } else if (position >= size - activeZoneSize) {
       const strength = Math.min(
         1,
-        Math.max(0, (position - (size - EDGE_ZONE)) / EDGE_ZONE)
+        Math.max(0, (position - (size - activeZoneSize)) / activeZoneSize)
       );
-      velocity = -EDGE_MAX_SPEED * strength * strength;
+      velocity = -(
+        edgeMinSpeed + (edgeMaxSpeed - edgeMinSpeed) * strength * strength
+      );
     }
 
     // Continue only in the direction in which the pointer reached the edge.
     return velocity && Math.sign(velocity) === wantedDirection
-      ? velocity * scrollMultiplier
+      ? velocity
       : 0;
   }
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Grab to Scroll",
-  "version": "0.2.3",
-  "description": "Scrollt Seiten und verschachtelte Bereiche durch Ziehen auf freien Flächen.",
+  "version": "0.3.0",
+  "description": "Scroll pages and nested areas by dragging empty space.",
   "permissions": ["storage"],
   "options_ui": {
     "page": "options.html",

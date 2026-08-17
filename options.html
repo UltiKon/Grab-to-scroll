@@ -7,7 +7,7 @@
     <style>
       body {
         box-sizing: border-box;
-        width: 320px;
+        width: 380px;
         margin: 0;
         padding: 20px;
         color: #202124;
@@ -24,6 +24,12 @@
         display: grid;
         gap: 7px;
         font-weight: 600;
+      }
+
+      .input-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
       }
 
       input {
@@ -69,6 +75,62 @@
         required
       />
       <p>Beispiel: Bei 2× scrollt die Seite doppelt so weit wie die Maus.</p>
+
+      <label for="edge-zone-size">Größe der Randzone (px)</label>
+      <input
+        id="edge-zone-size"
+        name="edgeZoneSize"
+        type="number"
+        min="0"
+        max="300"
+        step="1"
+        required
+      />
+      <p>Breite des Bereichs am Fensterrand. 0 deaktiviert das Randscrollen.</p>
+
+      <div class="input-row">
+        <label for="edge-min-speed">
+          Min. Randgeschwindigkeit (px/s)
+          <input
+            id="edge-min-speed"
+            name="edgeMinSpeed"
+            type="number"
+            min="0"
+            max="5000"
+            step="50"
+            required
+          />
+        </label>
+        <label for="edge-max-speed">
+          Max. Randgeschwindigkeit (px/s)
+          <input
+            id="edge-max-speed"
+            name="edgeMaxSpeed"
+            type="number"
+            min="0"
+            max="5000"
+            step="50"
+            required
+          />
+        </label>
+      </div>
+      <p>
+        Die Geschwindigkeit steigt innerhalb der Randzone vom Minimal- zum
+        Maximalwert. Der Maximalwert kann nicht kleiner als der Minimalwert sein.
+      </p>
+
+      <label for="momentum-deceleration">Momentum-Abbremsung (px/s²)</label>
+      <input
+        id="momentum-deceleration"
+        name="momentumDeceleration"
+        type="number"
+        min="250"
+        max="10000"
+        step="250"
+        required
+      />
+      <p>Höhere Werte bremsen das Momentum schneller ab.</p>
+
       <button type="submit">Speichern</button>
       <output id="status" aria-live="polite"></output>
     </form>
