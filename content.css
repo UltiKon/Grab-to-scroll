@@ -1,0 +1,13 @@
+.grab-to-scroll-ready {
+  cursor: grab !important;
+}
+
+:root.grab-to-scroll-held,
+:root.grab-to-scroll-held * {
+  cursor: grabbing !important;
+}
+
+.grab-to-scroll-motion-target {
+  scroll-behavior: auto !important;
+  scroll-snap-type: none !important;
+}

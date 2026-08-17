@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Grab to Scroll",
+  "version": "0.2.3",
+  "description": "Scrollt Seiten und verschachtelte Bereiche durch Ziehen auf freien Flächen.",
+  "permissions": ["storage"],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    }
+  ]
+}
