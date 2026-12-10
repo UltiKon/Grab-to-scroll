@@ -2,9 +2,14 @@
   cursor: grab !important;
 }
 
-:root.grab-to-scroll-held,
-:root.grab-to-scroll-held * {
+.grab-to-scroll-pending {
   cursor: grabbing !important;
+}
+
+:root.grab-to-scroll-dragging,
+:root.grab-to-scroll-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
 }
 
 .grab-to-scroll-motion-target {

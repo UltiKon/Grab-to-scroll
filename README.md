@@ -131,7 +131,4 @@ scripts for security reasons, so Grab to Scroll cannot run on those pages.
 
 ## Use of AI
 
-Generative AI was used as a supporting tool during the development and
-documentation of this project. AI-generated output is treated as a suggestion,
-not as an authoritative source, and should be reviewed and tested before it is
-accepted.
+Parts of this extension and its documentation were written with AI assistance.
